@@ -1,0 +1,242 @@
+const questionBank = [
+  { question: "Which HTML attribute is used to link an external CSS file?", options: ["src", "href", "rel", "link"], answer: "href" },
+  { question: "Which method selects an element by its ID in JavaScript?", options: ["querySelector()", "getElementById()", "getElementByClass()", "selectById()"], answer: "getElementById()" },
+  { question: "Which CSS property changes the text color?", options: ["font-color", "text-color", "color", "foreground"], answer: "color" },
+  { question: "Which JS keyword declares a block-scoped variable?", options: ["var", "let", "const", "all of these"], answer: "let" },
+  { question: "Which HTML tag is used to create a hyperlink?", options: ["<link>", "<href>", "<a>", "<url>"], answer: "<a>" },
+  { question: "Which method removes the last element from a JS array?", options: ["pop()", "push()", "splice()", "shift()"], answer: "pop()" },
+  { question: "Which JS array method adds an element to the end?", options: ["push()", "pop()", "unshift()", "append()"], answer: "push()" },
+  { question: "Which CSS property controls the spacing inside an element?", options: ["margin", "padding", "spacing", "gap"], answer: "padding" },
+  { question: "Which HTML element is used for the largest heading?", options: ["<h6>", "<heading>", "<h1>", "<head>"], answer: "<h1>" },
+  { question: "Which CSS property makes a layout flexible?", options: ["display: block", "display: flex", "display: inline", "display: grid"], answer: "display: flex" }
+];
+
+const TIMER_DURATION = 15;
+const TOTAL_QUESTIONS = 5;
+const LABELS = ["A","B","C","D"];
+
+let questions = [], currentIndex = 0, score = 0;
+let timerInterval = null, timeLeft = TIMER_DURATION;
+let userAnswers = [], answered = false;
+
+const startScreen   = document.getElementById("startScreen");
+const quizScreen    = document.getElementById("quizScreen");
+const resultScreen  = document.getElementById("resultScreen");
+const startBtn      = document.getElementById("startBtn");
+const nextBtn       = document.getElementById("nextBtn");
+const downloadBtn   = document.getElementById("downloadBtn");
+const retryBtn      = document.getElementById("retryBtn");
+const themeToggle   = document.getElementById("themeToggle");
+const questionCounter = document.getElementById("questionCounter");
+const timerDisplay  = document.getElementById("timerDisplay");
+const timerBox      = document.getElementById("timerBox");
+const questionText  = document.getElementById("questionText");
+const optionsGrid   = document.getElementById("optionsGrid");
+const progressBar   = document.getElementById("progressBar");
+const resultsBody   = document.getElementById("resultsBody");
+const scoreText     = document.getElementById("scoreText");
+const scoreEmoji    = document.getElementById("scoreEmoji");
+const resultHeading = document.getElementById("resultHeading");
+const resultMessage = document.getElementById("resultMessage");
+
+themeToggle.addEventListener("click", () => {
+  const html = document.documentElement;
+  html.dataset.theme = html.dataset.theme === "dark" ? "light" : "dark";
+});
+
+startBtn.addEventListener("click", startQuiz);
+
+function startQuiz() {
+  questions = shuffle([...questionBank]).slice(0, TOTAL_QUESTIONS);
+  currentIndex = 0; score = 0; userAnswers = []; answered = false;
+  showScreen(quizScreen);
+  resetProgressBar();
+  loadQuestion();
+}
+
+function loadQuestion() {
+  answered = false;
+  nextBtn.classList.add("hidden");
+  clearInterval(timerInterval);
+
+  const q = questions[currentIndex];
+  questionCounter.textContent = `Question ${currentIndex + 1} / ${TOTAL_QUESTIONS}`;
+  questionText.textContent = q.question;
+
+  const shuffled = shuffle([...q.options]);
+  optionsGrid.innerHTML = "";
+  shuffled.forEach((opt, i) => {
+    const btn = document.createElement("button");
+    btn.className = "option-btn";
+    btn.innerHTML = `
+      <span class="opt-label">${LABELS[i]}</span>
+      <span class="opt-text">${opt}</span>
+      <span class="status-icon"></span>
+    `;
+    btn.addEventListener("click", () => selectAnswer(opt, q.answer, btn));
+    optionsGrid.appendChild(btn);
+  });
+
+  updateActiveSegment();
+  startTimer();
+}
+
+function startTimer() {
+  timeLeft = TIMER_DURATION;
+  timerDisplay.textContent = `${timeLeft}s`;
+  timerBox.className = "timer-box";
+
+  timerInterval = setInterval(() => {
+    timeLeft--;
+    timerDisplay.textContent = `${timeLeft}s`;
+    if (timeLeft <= 5) timerBox.className = "timer-box danger";
+    else if (timeLeft <= 8) timerBox.className = "timer-box warn";
+    if (timeLeft <= 0) { clearInterval(timerInterval); handleTimeout(); }
+  }, 1000);
+}
+
+function handleTimeout() {
+  if (answered) return;
+  answered = true;
+  userAnswers.push({ question: questions[currentIndex].question, selected: "Not Answered", correct: questions[currentIndex].answer, status: "skipped" });
+  revealCorrect(questions[currentIndex].answer);
+  markSegment("skipped");
+  disableOptions();
+  nextBtn.classList.remove("hidden");
+}
+
+function selectAnswer(selected, correct, clickedBtn) {
+  if (answered) return;
+  answered = true;
+  clearInterval(timerInterval);
+
+  const isCorrect = selected === correct;
+  if (isCorrect) score++;
+
+  userAnswers.push({ question: questions[currentIndex].question, selected, correct, status: isCorrect ? "correct" : "incorrect" });
+
+  optionsGrid.querySelectorAll(".option-btn").forEach(btn => {
+    const text = btn.querySelector(".opt-text").textContent;
+    if (text === correct) { btn.classList.add("correct"); btn.querySelector(".status-icon").textContent = "✓"; }
+  });
+
+  if (!isCorrect) { clickedBtn.classList.add("incorrect"); clickedBtn.querySelector(".status-icon").textContent = "✗"; }
+
+  markSegment(isCorrect ? "correct" : "incorrect");
+  disableOptions();
+  nextBtn.classList.remove("hidden");
+}
+
+function revealCorrect(correct) {
+  optionsGrid.querySelectorAll(".option-btn").forEach(btn => {
+    if (btn.querySelector(".opt-text").textContent === correct) {
+      btn.classList.add("correct");
+      btn.querySelector(".status-icon").textContent = "✓";
+    }
+  });
+}
+
+function disableOptions() {
+  optionsGrid.querySelectorAll(".option-btn").forEach(btn => btn.disabled = true);
+}
+
+function resetProgressBar() {
+  progressBar.querySelectorAll(".segment").forEach(s => { s.className = "segment"; s.removeAttribute("data-status"); });
+}
+
+function updateActiveSegment() {
+  progressBar.querySelectorAll(".segment").forEach((s, i) => {
+    s.classList.remove("active");
+    if (i === currentIndex && !s.dataset.status) s.classList.add("active");
+  });
+}
+
+function markSegment(status) {
+  const seg = progressBar.querySelector(`.segment[data-index="${currentIndex}"]`);
+  if (seg) { seg.classList.remove("active"); seg.dataset.status = status; }
+}
+
+nextBtn.addEventListener("click", () => {
+  currentIndex++;
+  if (currentIndex < TOTAL_QUESTIONS) loadQuestion();
+  else showResults();
+});
+
+function showResults() {
+  clearInterval(timerInterval);
+  showScreen(resultScreen);
+
+  const percent = Math.round((score / TOTAL_QUESTIONS) * 100);
+  scoreText.textContent = `${score} / ${TOTAL_QUESTIONS}`;
+
+  if (percent === 100) { scoreEmoji.textContent = "🏆"; resultHeading.textContent = "Perfect Score!"; resultMessage.textContent = "Absolutely brilliant! You got every question right."; }
+  else if (percent >= 80) { scoreEmoji.textContent = "🎉"; resultHeading.textContent = "Great Job!"; resultMessage.textContent = `You answered ${score} out of ${TOTAL_QUESTIONS} correctly. Well done!`; }
+  else if (percent >= 60) { scoreEmoji.textContent = "👍"; resultHeading.textContent = "Good Effort!"; resultMessage.textContent = `You answered ${score} out of ${TOTAL_QUESTIONS} correctly. Keep practicing!`; }
+  else { scoreEmoji.textContent = "💪"; resultHeading.textContent = "Keep Going!"; resultMessage.textContent = `You answered ${score} out of ${TOTAL_QUESTIONS} correctly. Review and try again!`; }
+
+  resultsBody.innerHTML = "";
+  userAnswers.forEach((ans, i) => {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<td>${i + 1}</td><td>${ans.question}</td><td>${ans.selected}</td><td>${ans.correct}</td><td><span class="status-badge ${ans.status}">${capitalize(ans.status)}</span></td>`;
+    resultsBody.appendChild(tr);
+  });
+}
+
+downloadBtn.addEventListener("click", () => {
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ unit: "pt", format: "a4" });
+  const pageW = doc.internal.pageSize.getWidth();
+  let y = 50;
+
+  doc.setFont("helvetica", "bold"); doc.setFontSize(22); doc.setTextColor(100, 80, 220);
+  doc.text("QuizMaster Pro — Results", pageW / 2, y, { align: "center" }); y += 30;
+
+  doc.setFontSize(13); doc.setTextColor(60, 60, 80); doc.setFont("helvetica", "normal");
+  doc.text(`Score: ${score} / ${TOTAL_QUESTIONS}   (${Math.round((score/TOTAL_QUESTIONS)*100)}%)`, pageW / 2, y, { align: "center" }); y += 15;
+
+  doc.setDrawColor(200, 200, 220); doc.line(40, y, pageW - 40, y); y += 25;
+
+  const cols = { num: 40, question: 65, yours: 290, correct: 380, status: 470 };
+  doc.setFont("helvetica", "bold"); doc.setFontSize(10); doc.setTextColor(120, 100, 200);
+  doc.text("#", cols.num, y); doc.text("Question", cols.question, y);
+  doc.text("Your Answer", cols.yours, y); doc.text("Correct", cols.correct, y); doc.text("Status", cols.status, y);
+  y += 6; doc.line(40, y, pageW - 40, y); y += 14;
+
+  doc.setFont("helvetica", "normal"); doc.setFontSize(9);
+  userAnswers.forEach((ans, i) => {
+    if (y > 760) { doc.addPage(); y = 50; }
+    if (i % 2 === 0) { doc.setFillColor(248, 247, 255); doc.rect(38, y - 11, pageW - 76, 16, "F"); }
+    doc.setTextColor(40, 40, 60);
+    doc.text(String(i + 1), cols.num, y);
+    const qLines = doc.splitTextToSize(ans.question, 210); doc.text(qLines, cols.question, y);
+    const yourLines = doc.splitTextToSize(ans.selected, 75); doc.text(yourLines, cols.yours, y);
+    const corrLines = doc.splitTextToSize(ans.correct, 75); doc.text(corrLines, cols.correct, y);
+    if (ans.status === "correct") doc.setTextColor(22, 163, 74);
+    else if (ans.status === "incorrect") doc.setTextColor(220, 38, 38);
+    else doc.setTextColor(217, 119, 6);
+    doc.text(capitalize(ans.status), cols.status, y);
+    y += Math.max(qLines.length, yourLines.length, corrLines.length) * 12 + 4;
+  });
+
+  y += 10; doc.setDrawColor(200, 200, 220); doc.line(40, y, pageW - 40, y); y += 16;
+  doc.setFont("helvetica", "italic"); doc.setFontSize(9); doc.setTextColor(160, 160, 180);
+  doc.text(`Generated by QuizMaster Pro | ${new Date().toLocaleDateString()}`, pageW / 2, y, { align: "center" });
+
+  doc.save("Quiz_Result.pdf");
+});
+
+retryBtn.addEventListener("click", () => showScreen(startScreen));
+
+function showScreen(target) {
+  [startScreen, quizScreen, resultScreen].forEach(s => s.classList.toggle("hidden", s !== target));
+}
+
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+function capitalize(str) { return str.charAt(0).toUpperCase() + str.slice(1); }

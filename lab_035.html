@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>QuizMaster Pro</title>
+  <link rel="stylesheet" href="style.css"/>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet"/>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+</head>
+<body>
+
+  <button class="theme-toggle" id="themeToggle" aria-label="Toggle dark/light mode">
+    <span class="icon-sun">☀️</span>
+    <span class="icon-moon">🌙</span>
+  </button>
+
+  <div class="screen" id="startScreen">
+    <div class="start-card">
+      <div class="logo">⚡</div>
+      <h1>QuizMaster<span>Pro</span></h1>
+      <p class="subtitle">Test your knowledge of HTML, CSS & JavaScript</p>
+      <div class="info-grid">
+        <div class="info-item"><span>📝</span><strong>5</strong><small>Questions</small></div>
+        <div class="info-item"><span>⏱️</span><strong>15s</strong><small>Per Question</small></div>
+        <div class="info-item"><span>🎯</span><strong>MCQ</strong><small>Format</small></div>
+      </div>
+      <button class="btn-primary" id="startBtn">Start Quiz →</button>
+    </div>
+  </div>
+
+  <div class="screen hidden" id="quizScreen">
+    <div class="quiz-container">
+      <div class="top-bar">
+        <div class="question-counter" id="questionCounter">Question 1 / 5</div>
+        <div class="timer-box" id="timerBox">
+          <span class="timer-icon">⏱</span>
+          <span id="timerDisplay">15s</span>
+        </div>
+      </div>
+      <div class="progress-bar" id="progressBar">
+        <div class="segment" data-index="0"></div>
+        <div class="segment" data-index="1"></div>
+        <div class="segment" data-index="2"></div>
+        <div class="segment" data-index="3"></div>
+        <div class="segment" data-index="4"></div>
+      </div>
+      <div class="question-card">
+        <p class="question-text" id="questionText">Loading question...</p>
+        <div class="options-grid" id="optionsGrid"></div>
+      </div>
+      <div class="nav-row">
+        <button class="btn-next hidden" id="nextBtn">Next →</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="screen hidden" id="resultScreen">
+    <div class="result-container">
+      <div class="score-badge" id="scoreBadge">
+        <div class="score-emoji" id="scoreEmoji">🎉</div>
+        <div class="score-text" id="scoreText">3 / 5</div>
+        <div class="score-label">Your Score</div>
+      </div>
+      <h2 id="resultHeading">Great Job!</h2>
+      <p id="resultMessage">You answered 3 out of 5 questions correctly.</p>
+      <div class="results-table-wrap">
+        <table class="results-table" id="resultsTable">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Question</th>
+              <th>Your Answer</th>
+              <th>Correct Answer</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="resultsBody"></tbody>
+        </table>
+      </div>
+      <div class="result-actions">
+        <button class="btn-primary" id="downloadBtn">⬇ Download PDF</button>
+        <button class="btn-secondary" id="retryBtn">↺ Retry Quiz</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
+
